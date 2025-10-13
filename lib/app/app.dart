@@ -1,6 +1,7 @@
 import 'package:eshop/presentation/resources/routes_manager.dart';
 import 'package:eshop/presentation/resources/theme_manager.dart';
 import 'package:flutter/material.dart';
+import 'package:easy_localization/easy_localization.dart';
 
 class MyApp extends StatefulWidget {
   // named constructor
@@ -15,15 +16,17 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
-  
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'eShop',
+      title: 'app_name'.tr(),
       theme: getAppTheme(),
       onGenerateRoute: RouteGenerator.getRoute,
       initialRoute: Routes.splashRoute,
+      localizationsDelegates: context.localizationDelegates,
+      supportedLocales: context.supportedLocales,
+      locale: context.locale,
     );
   }
 }

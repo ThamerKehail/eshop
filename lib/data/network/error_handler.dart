@@ -24,7 +24,8 @@ class ErrorHandler implements Exception {
         {
           switch (error.response?.statusCode) {
             case ResponseCode.BAD_REQUEST:
-              return DataSource.BAD_REQUEST.code;
+              return _extractApiErrorMessage(error) ??
+                  DataSource.BAD_REQUEST.code;
             case ResponseCode.FORBIDDEN:
               return DataSource.FORBIDDEN.code;
             case ResponseCode.UNAUTHORIZED:
@@ -47,14 +48,29 @@ class ErrorHandler implements Exception {
         return DataSource.DEFAULT.code;
       case DioExceptionType.badCertificate:
         return DataSource.DEFAULT.code;
-      case DioExceptionType.badResponse:
-        return DataSource.DEFAULT.code;
       case DioExceptionType.unknown:
         return DataSource.DEFAULT.code;
     }
   }
-} 
 
+  Failure? _extractApiErrorMessage(DioException error) {
+    try {
+      if (error.response?.data != null) {
+        // Try to extract message from response data
+        final responseData = error.response!.data;
+
+        if (responseData is Map<String, dynamic> &&
+            responseData.containsKey('message')) {
+          final message = responseData['message'] as String;
+          return Failure(message, code: ResponseCode.BAD_REQUEST);
+        }
+      }
+    } catch (e) {
+      // If parsing fails, return null to use default error
+    }
+    return null;
+  }
+}
 
 enum DataSource {
   SUCCESS,
@@ -70,9 +86,8 @@ enum DataSource {
   SEND_TIMEOUT,
   CACHE_ERROR,
   NO_INTERNET_CONNECTION,
-  DEFAULT
+  DEFAULT,
 }
- 
 
 extension DataSourceExtension on DataSource {
   Failure get code {
@@ -80,35 +95,59 @@ extension DataSourceExtension on DataSource {
       case DataSource.SUCCESS:
         return Failure(ResponseMessage.SUCCESS, code: ResponseCode.SUCCESS);
       case DataSource.NO_CONTENT:
-        return Failure(ResponseMessage.NO_CONTENT, code: ResponseCode.NO_CONTENT) ;
+        return Failure(
+          ResponseMessage.NO_CONTENT,
+          code: ResponseCode.NO_CONTENT,
+        );
       case DataSource.BAD_REQUEST:
-        return Failure(ResponseMessage.BAD_REQUEST, code: ResponseCode.BAD_REQUEST);
+        return Failure('error thamer', code: ResponseCode.BAD_REQUEST);
       case DataSource.FORBIDDEN:
         return Failure(ResponseMessage.FORBIDDEN, code: ResponseCode.FORBIDDEN);
       case DataSource.UNAUTHORIZED:
-        return Failure(ResponseMessage.UNAUTHORIZED, code: ResponseCode.UNAUTHORIZED);
+        return Failure(
+          ResponseMessage.UNAUTHORIZED,
+          code: ResponseCode.UNAUTHORIZED,
+        );
       case DataSource.NOT_FOUND:
         return Failure(ResponseMessage.NOT_FOUND, code: ResponseCode.NOT_FOUND);
       case DataSource.INTERNAL_SERVER_ERROR:
-        return Failure(ResponseMessage.INTERNAL_SERVER_ERROR, code: ResponseCode.INTERNAL_SERVER_ERROR);
+        return Failure(
+          ResponseMessage.INTERNAL_SERVER_ERROR,
+          code: ResponseCode.INTERNAL_SERVER_ERROR,
+        );
       case DataSource.CONNECT_TIMEOUT:
-        return Failure(ResponseMessage.CONNECT_TIMEOUT, code: ResponseCode.CONNECT_TIMEOUT);
+        return Failure(
+          ResponseMessage.CONNECT_TIMEOUT,
+          code: ResponseCode.CONNECT_TIMEOUT,
+        );
       case DataSource.CANCEL:
         return Failure(ResponseMessage.CANCEL, code: ResponseCode.CANCEL);
       case DataSource.RECEIVE_TIMEOUT:
-        return Failure(ResponseMessage.RECEIVE_TIMEOUT, code: ResponseCode.RECEIVE_TIMEOUT);
+        return Failure(
+          ResponseMessage.RECEIVE_TIMEOUT,
+          code: ResponseCode.RECEIVE_TIMEOUT,
+        );
       case DataSource.SEND_TIMEOUT:
-        return Failure(ResponseMessage.SEND_TIMEOUT, code: ResponseCode.SEND_TIMEOUT);
+        return Failure(
+          ResponseMessage.SEND_TIMEOUT,
+          code: ResponseCode.SEND_TIMEOUT,
+        );
       case DataSource.CACHE_ERROR:
-        return Failure(ResponseMessage.CACHE_ERROR, code: ResponseCode.CACHE_ERROR);
+        return Failure(
+          ResponseMessage.CACHE_ERROR,
+          code: ResponseCode.CACHE_ERROR,
+        );
       case DataSource.NO_INTERNET_CONNECTION:
-        return Failure(ResponseMessage.NO_INTERNET_CONNECTION, code: ResponseCode.NO_INTERNET_CONNECTION);
+        return Failure(
+          ResponseMessage.NO_INTERNET_CONNECTION,
+          code: ResponseCode.NO_INTERNET_CONNECTION,
+        );
       case DataSource.DEFAULT:
         return Failure(ResponseMessage.DEFAULT, code: ResponseCode.DEFAULT);
     }
   }
 }
- 
+
 class ResponseCode {
   static const int SUCCESS = 200; // success with data
   static const int NO_CONTENT = 201; // success with no data (no content)
@@ -124,7 +163,7 @@ class ResponseCode {
   static const int CACHE_ERROR = -5;
   static const int NO_INTERNET_CONNECTION = -6;
   static const int DEFAULT = -7;
-} 
+}
 
 class ResponseMessage {
   static const String SUCCESS = "Success";
@@ -133,12 +172,14 @@ class ResponseMessage {
   static const String UNAUTHORIZED = "User is unauthorized, try again later";
   static const String FORBIDDEN = "Forbidden request, try again later";
   static const String NOT_FOUND = "Url is not found, try again later";
-  static const String INTERNAL_SERVER_ERROR = "Something went wrong, try again later";
+  static const String INTERNAL_SERVER_ERROR =
+      "Something went wrong, try again later";
   static const String CONNECT_TIMEOUT = "Time out error, try again later";
   static const String CANCEL = "Request was cancelled, try again later";
   static const String RECEIVE_TIMEOUT = "Time out error, try again later";
   static const String SEND_TIMEOUT = "Time out error, try again later";
   static const String CACHE_ERROR = "Cache error, try again later";
-  static const String NO_INTERNET_CONNECTION = "Please check your internet connection and try again";
+  static const String NO_INTERNET_CONNECTION =
+      "Please check your internet connection and try again";
   static const String DEFAULT = "Something went wrong, try again later";
 }

@@ -1,8 +1,13 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:eshop/presentation/common/widgets/see_all.dart';
 import 'package:eshop/presentation/common/widgets/countdown_timer.dart';
 import 'package:eshop/presentation/common/widgets/product_card.dart';
 import 'package:eshop/presentation/home/cubit/home_cubit.dart';
+import 'package:eshop/presentation/category/cubit/category_cubit.dart';
+import 'package:eshop/presentation/products/cubit/products_cubit.dart';
+import 'package:eshop/presentation/products/pages/all_products_page.dart';
+import 'package:eshop/presentation/product_details/view/product_details_page.dart';
 import 'package:eshop/presentation/resources/color_manager.dart';
 import 'package:eshop/presentation/resources/font_manager.dart';
 import 'package:eshop/presentation/resources/styles_manager.dart';
@@ -22,6 +27,10 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     context.read<HomeCubit>().initializeCarousel();
+    context.read<CategoryCubit>().getCategories();
+    context.read<ProductsCubit>().getTopProducts();
+    context.read<ProductsCubit>().getNewProducts();
+    context.read<ProductsCubit>().getFlashSaleProducts();
   }
 
   @override
@@ -55,10 +64,6 @@ class _HomePageState extends State<HomePage> {
                 _buildNewItems(),
                 const SizedBox(height: AppSize.s24),
                 _buildFlashSale(),
-                const SizedBox(height: AppSize.s24),
-                _buildMostPopular(),
-                const SizedBox(height: AppSize.s24),
-                _buildJustForYou(),
                 const SizedBox(height: AppSize.s24),
               ],
             ),
@@ -116,7 +121,7 @@ class _HomePageState extends State<HomePage> {
           Expanded(
             child: TextField(
               decoration: InputDecoration(
-                hintText: 'Search',
+                hintText: 'search'.tr(),
                 hintStyle: getRegularStyle(
                   fontSize: FontSize.s16,
                   color: ColorManager.grey,
@@ -159,13 +164,6 @@ class _HomePageState extends State<HomePage> {
                 scrollDirection: Axis.horizontal,
                 onPageChanged: (index, reason) {
                   cubit.onPageChanged(index);
-                  // Pause auto scroll when user manually scrolls
-                  if (reason == CarouselPageChangedReason.manual) {
-                    cubit.pauseAutoScroll();
-                    Future.delayed(const Duration(seconds: 2), () {
-                      cubit.resumeAutoScroll();
-                    });
-                  }
                 },
               ),
             ),
@@ -281,37 +279,60 @@ class _HomePageState extends State<HomePage> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Categories',
+              'categories'.tr(),
               style: getBoldStyle(
                 fontSize: FontSize.s21,
                 color: ColorManager.black,
               ),
             ),
-            const SeeAllButton(),
+            SeeAllButton(
+              onPressed: () {
+                _navigateToAllCategories(context);
+              },
+            ),
           ],
         ),
         const SizedBox(height: AppSize.s16),
-        GridView.count(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: 2,
-          crossAxisSpacing: AppSize.s12,
-          mainAxisSpacing: AppSize.s12,
-          childAspectRatio: 0.9,
-          children: [
-            _buildCategoryCard('Clothing', Colors.orange, '109'),
-            _buildCategoryCard('Shoes', Colors.red, '530'),
-            _buildCategoryCard('Bags', Colors.pink, '87'),
-            _buildCategoryCard('Lingerie', Colors.purple, '218'),
-            _buildCategoryCard('Watch', Colors.brown, '248'),
-            _buildCategoryCard('Hoodies', Colors.green, '218'),
-          ],
+        BlocBuilder<CategoryCubit, CategoryState>(
+          builder: (context, state) {
+            if (state is CategoryLoading) {
+              return const Center(child: CircularProgressIndicator());
+            } else if (state is CategoryLoaded) {
+              final categories = state.categories;
+              return GridView.count(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisCount: 2,
+                crossAxisSpacing: AppSize.s12,
+                mainAxisSpacing: AppSize.s12,
+                childAspectRatio: 0.9,
+                children: List.generate(
+                  categories.length >= 4 ? 4 : categories.length,
+                  (index) {
+                    final category = categories[index];
+                    return _buildCategoryCard(category.name, category.images);
+                  },
+                ),
+              );
+            } else if (state is CategoryError) {
+              return Center(
+                child: Text(
+                  'Error: ${state.message}',
+                  style: getMediumStyle(
+                    fontSize: FontSize.s14,
+                    color: ColorManager.error,
+                  ),
+                ),
+              );
+            }
+            return const SizedBox.shrink();
+          },
         ),
       ],
     );
   }
 
-  Widget _buildCategoryCard(String title, Color color, String count) {
+  Widget _buildCategoryCard(String title, List<String> imageUrls) {
     return Container(
       decoration: BoxDecoration(
         color: ColorManager.white,
@@ -333,7 +354,7 @@ class _HomePageState extends State<HomePage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // 2x2 Grid of containers
-            categoryItemImages(),
+            categoryItemImages(imageUrls),
             const SizedBox(height: AppSize.s4),
             Text(
               title,
@@ -351,7 +372,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Expanded categoryItemImages() {
+  Expanded categoryItemImages(List<String> imageUrls) {
     return Expanded(
       child: GridView.count(
         shrinkWrap: true,
@@ -367,10 +388,7 @@ class _HomePageState extends State<HomePage> {
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(AppSize.s8),
-              child: Image.network(
-                'https://c.files.bbci.co.uk/5314/live/266c1290-2c99-11ef-90b1-bf36248cf254.jpg',
-                fit: BoxFit.cover,
-              ),
+              child: Image.network(imageUrls[index], fit: BoxFit.cover),
             ),
           );
         }),
@@ -382,42 +400,145 @@ class _HomePageState extends State<HomePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Top Products',
-          style: getBoldStyle(
-            fontSize: FontSize.s21,
-            color: ColorManager.black,
-          ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'top_products_title'.tr(),
+              style: getBoldStyle(
+                fontSize: FontSize.s21,
+                color: ColorManager.black,
+              ),
+            ),
+            SeeAllButton(onPressed: () => _navigateToTopProducts(context)),
+          ],
         ),
-        const SizedBox(height: AppSize.s1),
-        SizedBox(
-          height: 120,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            itemCount: 5,
-            itemBuilder: (context, index) {
-              return Card(
-                shape: CircleBorder(),
-
-                child: Container(
-                  width: 80,
-                  height: 80,
-                  margin: EdgeInsets.all(AppSize.s5),
-                  decoration: BoxDecoration(
-                    color: ColorManager.white,
-                    shape: BoxShape.circle,
-
-                    image: DecorationImage(
-                      image: NetworkImage(
-                        'https://c.files.bbci.co.uk/5314/live/266c1290-2c99-11ef-90b1-bf36248cf254.jpg',
-                      ),
-                      fit: BoxFit.cover,
+        const SizedBox(height: AppSize.s16),
+        BlocBuilder<ProductsCubit, ProductsState>(
+          builder: (context, state) {
+            if (state is ProductsDataState) {
+              if (state.isTopProductsLoading && state.topProducts == null) {
+                return SizedBox(
+                  height: 130,
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      color: ColorManager.primary,
                     ),
                   ),
-                ),
-              );
-            },
-          ),
+                );
+              } else if (state.topProducts != null) {
+                final topProducts = state.topProducts!;
+                return SizedBox(
+                  height: 130,
+                  child: ListView.builder(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: topProducts.length > 10
+                        ? 10
+                        : topProducts.length,
+                    itemBuilder: (context, index) {
+                      final product = topProducts[index];
+                      return GestureDetector(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  ProductDetailsWrapper(product: product),
+                            ),
+                          );
+                        },
+                        child: Container(
+                          width: 100,
+                          margin: EdgeInsets.only(right: AppSize.s12),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 80,
+                                height: 80,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: ColorManager.black.withValues(
+                                        alpha: .1,
+                                      ),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
+                                  image: DecorationImage(
+                                    image: NetworkImage(
+                                      product.images.isNotEmpty
+                                          ? product.images.first
+                                          : 'https://via.placeholder.com/80',
+                                    ),
+                                    fit: BoxFit.cover,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: AppSize.s6),
+                              Flexible(
+                                child: Text(
+                                  product.name,
+                                  style: getMediumStyle(
+                                    fontSize: FontSize.s12,
+                                    color: ColorManager.black,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                );
+              } else if (state.topProductsError != null) {
+                return SizedBox(
+                  height: 130,
+                  child: Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.error_outline,
+                          color: ColorManager.error,
+                          size: AppSize.s32,
+                        ),
+                        const SizedBox(height: AppSize.s8),
+                        Text(
+                          'Failed to load top products',
+                          style: getRegularStyle(
+                            fontSize: FontSize.s14,
+                            color: ColorManager.error,
+                          ),
+                        ),
+                        const SizedBox(height: AppSize.s8),
+                        TextButton(
+                          onPressed: () {
+                            context.read<ProductsCubit>().getTopProducts();
+                          },
+                          child: Text(
+                            'Retry',
+                            style: getMediumStyle(
+                              fontSize: FontSize.s14,
+                              color: ColorManager.primary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }
+            }
+            // Default fallback
+            return const SizedBox(height: 120);
+          },
         ),
       ],
     );
@@ -437,108 +558,252 @@ class _HomePageState extends State<HomePage> {
                 color: ColorManager.black,
               ),
             ),
-            const SeeAllButton(),
+            SeeAllButton(onPressed: () => _navigateToNewProducts(context)),
           ],
         ),
         const SizedBox(height: AppSize.s16),
-        SizedBox(
-          height: 200,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            itemCount: 3,
-            itemBuilder: (context, index) {
-              final prices = ['\$17.00', '\$25.00', '18.00 JD'];
-              final originalPrices = ['\$25.00', '\$50.00', '30.00 JD'];
-              final discounts = ['-32%', '-50%', '-40%'];
-              final titles = [
-                'Lorem ipsum dolor sit',
-                'Premium Product',
-                'Special Item',
-              ];
-
-              // Show discount for some items
-              {
-                return ProductCardFactory.newItemCard(
-                  imageUrl:
-                      'https://c.files.bbci.co.uk/5314/live/266c1290-2c99-11ef-90b1-bf36248cf254.jpg',
-                  title: titles[index],
-                  price: prices[index],
-                  onTap: () {
-                    print('Product ${index + 1} tapped');
-                  },
+        BlocBuilder<ProductsCubit, ProductsState>(
+          builder: (context, state) {
+            if (state is ProductsDataState) {
+              if (state.isNewProductsLoading && state.newProducts == null) {
+                return SizedBox(
+                  height: 200,
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      color: ColorManager.primary,
+                    ),
+                  ),
+                );
+              } else if (state.newProducts != null) {
+                final newProducts = state.newProducts!;
+                return SizedBox(
+                  height: 200,
+                  child: ListView.builder(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: newProducts.length > 10
+                        ? 10
+                        : newProducts.length,
+                    itemBuilder: (context, index) {
+                      final product = newProducts[index];
+                      return ProductCardFactory.newItemCard(
+                        imageUrl: product.images.isNotEmpty
+                            ? product.images.first
+                            : 'https://via.placeholder.com/200',
+                        title: product.name,
+                        price: '\$${product.price.toStringAsFixed(2)}',
+                        product: product,
+                        showWishlistIcon: true,
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  ProductDetailsWrapper(product: product),
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  ),
+                );
+              } else if (state.newProductsError != null) {
+                return SizedBox(
+                  height: 200,
+                  child: Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.error_outline,
+                          color: ColorManager.error,
+                          size: AppSize.s32,
+                        ),
+                        const SizedBox(height: AppSize.s8),
+                        Text(
+                          'Failed to load new products',
+                          style: getRegularStyle(
+                            fontSize: FontSize.s14,
+                            color: ColorManager.error,
+                          ),
+                        ),
+                        const SizedBox(height: AppSize.s8),
+                        TextButton(
+                          onPressed: () {
+                            context.read<ProductsCubit>().getNewProducts();
+                          },
+                          child: Text(
+                            'Retry',
+                            style: getMediumStyle(
+                              fontSize: FontSize.s14,
+                              color: ColorManager.primary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 );
               }
-            },
-          ),
+            }
+            // Default fallback
+            return const SizedBox(height: 200);
+          },
         ),
       ],
     );
   }
 
   Widget _buildFlashSale() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Flash Sale',
-              style: getBoldStyle(
-                fontSize: FontSize.s20,
-                color: ColorManager.black,
-              ),
-            ),
-            CountdownTimerFactory.flashSaleTimer(
-              duration: const Duration(hours: 20),
-              onFinished: () {
-                // Handle when flash sale timer ends
-                print('Flash sale ended!');
-              },
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSize.s16),
-        GridView.count(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: 2,
-          crossAxisSpacing: AppSize.s8,
-          mainAxisSpacing: AppSize.s12,
-          childAspectRatio: 0.99,
-          children: List.generate(6, (index) {
-            final discounts = ['-50%', '-30%', '-25%', '-40%', '-35%', '-20%'];
-            final prices = [
-              '\$15.00',
-              '\$21.00',
-              '\$30.00',
-              '\$18.00',
-              '\$26.00',
-              '\$12.00',
-            ];
-            final originalPrices = [
-              '\$30.00',
-              '\$30.00',
-              '\$40.00',
-              '\$30.00',
-              '\$40.00',
-              '\$15.00',
-            ];
+    return BlocBuilder<ProductsCubit, ProductsState>(
+      builder: (context, state) {
+        if (state is ProductsDataState) {
+          // Calculate countdown duration from flash sale end time
+          Duration? countdownDuration;
+          if (state.flashSale != null) {
+            final now = DateTime.now();
+            if (state.flashSale!.endTime.isAfter(now)) {
+              countdownDuration = state.flashSale!.endTime.difference(now);
+            }
+          }
 
-            return ProductCardFactory.flashSaleCard(
-              imageUrl:
-                  'https://c.files.bbci.co.uk/5314/live/266c1290-2c99-11ef-90b1-bf36248cf254.jpg',
-              title: 'Flash Sale Item ${index + 1}',
-              price: prices[index],
-              originalPrice: originalPrices[index],
-              discount: discounts[index],
-              onTap: () {
-                print('Flash sale item ${index + 1} tapped');
-              },
-            );
-          }),
-        ),
-      ],
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Flash Sale',
+                        style: getBoldStyle(
+                          fontSize: FontSize.s20,
+                          color: ColorManager.black,
+                        ),
+                      ),
+                      if (countdownDuration != null)
+                        CountdownTimerFactory.flashSaleTimer(
+                          duration: countdownDuration,
+                          onFinished: () {
+                            // Refresh flash sale when timer ends
+                            context
+                                .read<ProductsCubit>()
+                                .refreshFlashSaleProducts();
+                          },
+                        )
+                      else
+                        Text(
+                          'Flash Sale Ended',
+                          style: getRegularStyle(
+                            fontSize: FontSize.s12,
+                            color: ColorManager.error,
+                          ),
+                        ),
+                    ],
+                  ),
+                  SeeAllButton(onPressed: () => _navigateToFlashSale(context)),
+                ],
+              ),
+              const SizedBox(height: AppSize.s16),
+              if (state.isFlashSaleLoading && state.flashSale == null)
+                SizedBox(
+                  height: 200,
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      color: ColorManager.primary,
+                    ),
+                  ),
+                )
+              else if (state.flashSale != null)
+                GridView.count(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  crossAxisCount: 2,
+                  crossAxisSpacing: AppSize.s8,
+                  mainAxisSpacing: AppSize.s12,
+                  childAspectRatio: 0.99,
+                  children: List.generate(
+                    state.flashSale!.products.length > 6
+                        ? 6
+                        : state.flashSale!.products.length,
+                    (index) {
+                      final product = state.flashSale!.products[index];
+
+                      return ProductCardFactory.flashSaleCard(
+                        imageUrl: product.images.isNotEmpty
+                            ? product.images.first
+                            : 'https://via.placeholder.com/200',
+                        title: product.name,
+                        price: '\$${product.price.toStringAsFixed(2)}',
+                        originalPrice: product.originalPrice != null
+                            ? '\$${product.originalPrice!.toStringAsFixed(2)}'
+                            : '\$${product.price.toStringAsFixed(2)}',
+                        discount:
+                            product.discount ??
+                            '-${product.discountPercentage.toInt()}%',
+                        product: product,
+                        showWishlistIcon: true,
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  ProductDetailsWrapper(product: product),
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  ),
+                )
+              else if (state.flashSaleError != null)
+                SizedBox(
+                  height: 200,
+                  child: Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.error_outline,
+                          color: ColorManager.error,
+                          size: AppSize.s32,
+                        ),
+                        const SizedBox(height: AppSize.s8),
+                        Text(
+                          'Failed to load flash sale',
+                          style: getRegularStyle(
+                            fontSize: FontSize.s14,
+                            color: ColorManager.error,
+                          ),
+                        ),
+                        const SizedBox(height: AppSize.s8),
+                        TextButton(
+                          onPressed: () {
+                            context
+                                .read<ProductsCubit>()
+                                .getFlashSaleProducts();
+                          },
+                          child: Text(
+                            'Retry',
+                            style: getMediumStyle(
+                              fontSize: FontSize.s14,
+                              color: ColorManager.primary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                const SizedBox(height: 200),
+            ],
+          );
+        }
+        // Default fallback
+        return const SizedBox(height: 200);
+      },
     );
   }
 
@@ -791,6 +1056,54 @@ class _HomePageState extends State<HomePage> {
           }),
         ),
       ],
+    );
+  }
+
+  void _navigateToAllCategories(BuildContext context) {
+    Navigator.pushNamed(context, '/all-categories');
+  }
+
+  void _navigateToTopProducts(BuildContext context) {
+    Navigator.pushNamed(
+      context,
+      '/all-products',
+      arguments: {
+        'productType': ProductType.topProducts,
+        'customTitle': 'Top Products',
+      },
+    );
+  }
+
+  void _navigateToNewProducts(BuildContext context) {
+    Navigator.pushNamed(
+      context,
+      '/all-products',
+      arguments: {
+        'productType': ProductType.newProducts,
+        'customTitle': 'New Items',
+      },
+    );
+  }
+
+  void _navigateToFlashSale(BuildContext context) {
+    Navigator.pushNamed(
+      context,
+      '/all-products',
+      arguments: {
+        'productType': ProductType.flashSale,
+        'customTitle': 'Flash Sale',
+      },
+    );
+  }
+
+  void _navigateToAllProducts(BuildContext context) {
+    Navigator.pushNamed(
+      context,
+      '/all-products',
+      arguments: {
+        'productType': ProductType.allProducts,
+        'customTitle': 'All Products',
+      },
     );
   }
 }

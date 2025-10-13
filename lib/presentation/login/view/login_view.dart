@@ -45,25 +45,24 @@ class _LoginViewBodyState extends State<_LoginViewBody> {
     return BlocConsumer<LoginCubit, LoginState>(
       listener: (context, state) {
         if (state is LoginSuccess) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(StringsManager.loginSuccess),
-              backgroundColor: ColorManager.primary,
-            ),
-          );
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(StringsManager.loginSuccess),
+                backgroundColor: ColorManager.primary,
+              ),
+            );
+          }
           // Navigate to main view after successful login
           Future.delayed(const Duration(milliseconds: 500), () {
-            if (context.mounted) {
+            if (context.mounted && mounted) {
               Navigator.of(context).pushReplacementNamed(Routes.mainRoute);
             }
           });
         } else if (state is LoginFailure) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(state.message),
-              backgroundColor: ColorManager.error,
-            ),
-          );
+          if (mounted) {
+            _showErrorDialog(context, state.message);
+          }
         }
       },
       builder: (context, state) {
@@ -254,14 +253,7 @@ class _LoginViewBodyState extends State<_LoginViewBody> {
                 cubit.login();
               }
             : null,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: ColorManager.primary,
-          foregroundColor: ColorManager.white,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSize.s16),
-          ),
-        ),
+
         child: isLoading
             ? const SizedBox(
                 height: 20,
@@ -319,11 +311,92 @@ class _LoginViewBodyState extends State<_LoginViewBody> {
   void _handleGoogleSignIn() {
     // TODO: Implement Google Sign-In logic here
     // For now, just show a snackbar
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text('Google Sign-In clicked'),
-        backgroundColor: ColorManager.primary,
-      ),
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Google Sign-In clicked'),
+          backgroundColor: ColorManager.primary,
+        ),
+      );
+    }
+  }
+
+  void _showErrorDialog(BuildContext context, String message) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppSize.s16),
+          ),
+          backgroundColor: ColorManager.white,
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Error icon
+              Container(
+                width: 60,
+                height: 60,
+                decoration: BoxDecoration(
+                  color: ColorManager.error.withOpacity(0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.error_outline,
+                  color: ColorManager.error,
+                  size: 30,
+                ),
+              ),
+              const SizedBox(height: AppSize.s20),
+              // Error message
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: getRegularStyle(
+                  fontSize: FontSize.s16,
+                  color: ColorManager.black,
+                ),
+              ),
+              const SizedBox(height: AppSize.s8),
+              Text(
+                "Please, try later.",
+                textAlign: TextAlign.center,
+                style: getRegularStyle(
+                  fontSize: FontSize.s14,
+                  color: ColorManager.darkGrey,
+                ),
+              ),
+              const SizedBox(height: AppSize.s24),
+              // Okay button
+              SizedBox(
+                width: double.infinity,
+                height: AppSize.s48,
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: ColorManager.black,
+                    foregroundColor: ColorManager.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppSize.s24),
+                    ),
+                  ),
+                  child: Text(
+                    "Okay",
+                    style: getSemiBoldStyle(
+                      fontSize: FontSize.s16,
+                      color: ColorManager.white,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

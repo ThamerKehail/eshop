@@ -112,8 +112,7 @@ class ProductCardMinHeightExample extends StatelessWidget {
                     price: '\$24.99',
                     originalPrice: '\$49.99',
                     discount: '-50%',
-                    minHeight: 200,
-                    onTap: () => print('Discount card ${index + 1} tapped'),
+                     onTap: () => print('Discount card ${index + 1} tapped'),
                   );
                 },
               ),

@@ -1,5 +1,7 @@
 import 'package:carousel_slider/carousel_slider.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:eshop/presentation/home/cubit/home_cubit.dart';
+import 'package:eshop/presentation/category/cubit/category_cubit.dart';
 import 'package:eshop/presentation/resources/color_manager.dart';
 import 'package:eshop/presentation/resources/font_manager.dart';
 import 'package:eshop/presentation/resources/styles_manager.dart';
@@ -18,7 +20,9 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
-    context.read<HomeCubit>().initializeCarousel();
+    final cubit = context.read<HomeCubit>();
+    cubit.initializeCarousel();
+    context.read<CategoryCubit>().getCategories();
   }
 
   @override
@@ -70,7 +74,7 @@ class _HomePageState extends State<HomePage> {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
-          'Shop',
+          'shop'.tr(),
           style: getBoldStyle(
             fontSize: FontSize.s28,
             color: ColorManager.black,
@@ -113,7 +117,7 @@ class _HomePageState extends State<HomePage> {
           Expanded(
             child: TextField(
               decoration: InputDecoration(
-                hintText: 'Search',
+                hintText: 'search'.tr(),
                 hintStyle: getRegularStyle(
                   fontSize: FontSize.s16,
                   color: ColorManager.grey,
@@ -156,13 +160,6 @@ class _HomePageState extends State<HomePage> {
                 scrollDirection: Axis.horizontal,
                 onPageChanged: (index, reason) {
                   cubit.onPageChanged(index);
-                  // Pause auto scroll when user manually scrolls
-                  if (reason == CarouselPageChangedReason.manual) {
-                    cubit.pauseAutoScroll();
-                    Future.delayed(const Duration(seconds: 2), () {
-                      cubit.resumeAutoScroll();
-                    });
-                  }
                 },
               ),
             ),
@@ -278,7 +275,7 @@ class _HomePageState extends State<HomePage> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Categories',
+              'categories'.tr(),
               style: getBoldStyle(
                 fontSize: FontSize.s20,
                 color: ColorManager.black,
@@ -304,20 +301,99 @@ class _HomePageState extends State<HomePage> {
           ],
         ),
         const SizedBox(height: AppSize.s16),
-        GridView.count(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: 4,
-          crossAxisSpacing: AppSize.s12,
-          mainAxisSpacing: AppSize.s12,
-          children: [
-            _buildCategoryCard('Clothing', Colors.orange, '109'),
-            _buildCategoryCard('Shoes', Colors.red, '530'),
-            _buildCategoryCard('Bags', Colors.pink, '87'),
-            _buildCategoryCard('Lingerie', Colors.purple, '218'),
-            _buildCategoryCard('Watch', Colors.brown, '248'),
-            _buildCategoryCard('Hoodies', Colors.green, '218'),
-          ],
+        BlocBuilder<CategoryCubit, CategoryState>(
+          builder: (context, state) {
+            if (state is CategoryLoading) {
+              return const Center(child: CircularProgressIndicator());
+            } else if (state is CategoryError) {
+              return Center(
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.error_outline,
+                      color: ColorManager.error,
+                      size: AppSize.s48,
+                    ),
+                    const SizedBox(height: AppSize.s8),
+                    Text(
+                      state.message,
+                      style: getRegularStyle(
+                        fontSize: FontSize.s14,
+                        color: ColorManager.error,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: AppSize.s8),
+                    ElevatedButton(
+                      onPressed: () {
+                        context.read<CategoryCubit>().getCategories();
+                      },
+                      child: Text('Retry'),
+                    ),
+                  ],
+                ),
+              );
+            } else if (state is CategoryLoaded) {
+              final categories = state.categories;
+              if (categories.isEmpty) {
+                return Center(
+                  child: Text(
+                    'No categories available',
+                    style: getRegularStyle(
+                      fontSize: FontSize.s14,
+                      color: ColorManager.grey,
+                    ),
+                  ),
+                );
+              }
+
+              return GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 4,
+                  crossAxisSpacing: AppSize.s12,
+                  mainAxisSpacing: AppSize.s12,
+                ),
+                itemCount: categories.length > 8 ? 8 : categories.length,
+                itemBuilder: (context, index) {
+                  final category = categories[index];
+                  final colors = [
+                    Colors.orange,
+                    Colors.red,
+                    Colors.pink,
+                    Colors.purple,
+                    Colors.brown,
+                    Colors.green,
+                    Colors.blue,
+                    Colors.teal,
+                  ];
+                  return _buildCategoryCard(
+                    category.name,
+                    colors[index % colors.length],
+                    '${(index + 1) * 25}', // Mock product count
+                  );
+                },
+              );
+            } else {
+              // Fallback to static categories
+              return GridView.count(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisCount: 4,
+                crossAxisSpacing: AppSize.s12,
+                mainAxisSpacing: AppSize.s12,
+                children: [
+                  _buildCategoryCard('Clothing', Colors.orange, '109'),
+                  _buildCategoryCard('Shoes', Colors.red, '530'),
+                  _buildCategoryCard('Bags', Colors.pink, '87'),
+                  _buildCategoryCard('Lingerie', Colors.purple, '218'),
+                  _buildCategoryCard('Watch', Colors.brown, '248'),
+                  _buildCategoryCard('Hoodies', Colors.green, '218'),
+                ],
+              );
+            }
+          },
         ),
       ],
     );

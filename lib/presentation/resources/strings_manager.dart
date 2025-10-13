@@ -26,15 +26,10 @@ class StringsManager {
   static const String profile = "Profile";
   static const String mainView = "Main View";
   static const String cart = "Cart";
-  static const String wishlist = "Wishlist";
   static const String myCart = "My Cart";
-  static const String myWishlist = "My Wishlist";
   static const String emptyCart = "Your cart is empty";
-  static const String emptyWishlist = "Your wishlist is empty";
   static const String addToCart = "Add to Cart";
   static const String removeFromCart = "Remove from Cart";
-  static const String addToWishlist = "Add to Wishlist";
-  static const String removeFromWishlist = "Remove from Wishlist";
   static const String checkout = "Checkout";
   static const String subtotal = "Subtotal";
   static const String total = "Total";
@@ -56,4 +51,16 @@ class StringsManager {
       "Please fill in all required fields correctly";
   static const String loginSuccess = "Login successful!";
   static const String unexpectedError = "An unexpected error occurred";
+
+  // Register validation messages
+  static const String firstNameRequired = "First name is required";
+  static const String firstNameTooShort =
+      "First name must be at least 2 characters";
+  static const String lastNameRequired = "Last name is required";
+  static const String lastNameTooShort =
+      "Last name must be at least 2 characters";
+  static const String registerFailed = "Registration failed. Please try again.";
+  static const String registerSuccess = "Registration successful!";
+  static const String fillAllFields =
+      "Please fill in all required fields correctly";
 }

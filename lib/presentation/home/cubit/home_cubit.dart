@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -10,7 +8,6 @@ class HomeCubit extends Cubit<HomeState> {
   HomeCubit() : super(HomeInitial());
 
   CarouselSliderController? _carouselController;
-  Timer? _timer;
   static const int _realPages = 3;
 
   CarouselSliderController? get carouselController => _carouselController;
@@ -18,35 +15,20 @@ class HomeCubit extends Cubit<HomeState> {
 
   void initializeCarousel() {
     _carouselController = CarouselSliderController();
-    _startAutoScroll();
     emit(HomeCarouselInitialized(currentPage: 0));
   }
 
   void disposeCarousel() {
-    _timer?.cancel();
+    _carouselController = null;
   }
 
-  void _startAutoScroll() {
-    _timer = Timer.periodic(const Duration(seconds: 3), (timer) {
-      if (_carouselController != null) {
-        _carouselController!.nextPage(
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeInOut,
-        );
-      }
-    });
+  @override
+  Future<void> close() {
+    return super.close();
   }
 
   void onPageChanged(int page) {
     emit(HomeCarouselInitialized(currentPage: page));
-  }
-
-  void pauseAutoScroll() {
-    _timer?.cancel();
-  }
-
-  void resumeAutoScroll() {
-    _startAutoScroll();
   }
 
   List<Map<String, dynamic>> getBannerData() {

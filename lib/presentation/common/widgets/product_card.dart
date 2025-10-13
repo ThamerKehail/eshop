@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:eshop/presentation/resources/color_manager.dart';
 import 'package:eshop/presentation/resources/font_manager.dart';
 import 'package:eshop/presentation/resources/styles_manager.dart';
 import 'package:eshop/presentation/resources/values_manager.dart';
+import 'package:eshop/presentation/common/cubit/wishlist_cubit.dart';
+import 'package:eshop/domain/models/product.dart';
 
 class ProductCard extends StatelessWidget {
   final String imageUrl;
@@ -22,6 +25,8 @@ class ProductCard extends StatelessWidget {
   final int? maxLines;
   final TextStyle? titleStyle;
   final TextStyle? priceStyle;
+  final Product? product;
+  final bool showWishlistIcon;
 
   const ProductCard({
     super.key,
@@ -42,6 +47,8 @@ class ProductCard extends StatelessWidget {
     this.maxLines = 2,
     this.titleStyle,
     this.priceStyle,
+    this.product,
+    this.showWishlistIcon = false,
   });
 
   @override
@@ -64,7 +71,7 @@ class ProductCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Image Container with Discount Badge
+            // Image Container with Discount Badge and Wishlist
             Stack(
               children: [
                 Container(
@@ -89,6 +96,46 @@ class ProductCard extends StatelessWidget {
                         borderRadius ?? BorderRadius.circular(AppSize.s12),
                   ),
                 ),
+                // Wishlist Icon
+                if (showWishlistIcon && product != null)
+                  Positioned(
+                    top: AppSize.s8,
+                    left: AppSize.s8,
+                    child: BlocBuilder<WishlistCubit, WishlistState>(
+                      builder: (context, state) {
+                        bool isInWishlist = false;
+                        if (state is WishlistLoaded) {
+                          isInWishlist = state.wishlistItems.contains(
+                            product!.id,
+                          );
+                        }
+
+                        return GestureDetector(
+                          onTap: () {
+                            context.read<WishlistCubit>().toggleWishlist(
+                              product!,
+                            );
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.all(AppPadding.p8),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.9),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              isInWishlist
+                                  ? Icons.favorite
+                                  : Icons.favorite_border,
+                              color: isInWishlist
+                                  ? Colors.red
+                                  : ColorManager.grey,
+                              size: 18,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
                 // Discount Badge
                 if (discount != null)
                   Positioned(
@@ -178,7 +225,6 @@ class ProductCard extends StatelessWidget {
                 ],
               ),
             ),
-             
           ],
         ),
       ),
@@ -197,6 +243,8 @@ class ProductCardFactory {
     String? discount,
     double? minHeight,
     VoidCallback? onTap,
+    Product? product,
+    bool showWishlistIcon = false,
   }) {
     return ProductCard(
       imageUrl: imageUrl,
@@ -209,6 +257,8 @@ class ProductCardFactory {
       minHeight: minHeight ?? 180,
       imageHeight: 100,
       maxLines: 1,
+      product: product,
+      showWishlistIcon: showWishlistIcon,
     );
   }
 
@@ -221,6 +271,8 @@ class ProductCardFactory {
     String? discount,
     double? minHeight,
     VoidCallback? onTap,
+    Product? product,
+    bool showWishlistIcon = false,
   }) {
     return ProductCard(
       imageUrl: imageUrl,
@@ -241,6 +293,8 @@ class ProductCardFactory {
         fontSize: FontSize.s14,
         color: ColorManager.black,
       ),
+      product: product,
+      showWishlistIcon: showWishlistIcon,
     );
   }
 
@@ -253,6 +307,8 @@ class ProductCardFactory {
     String? discount,
     double? minHeight,
     VoidCallback? onTap,
+    Product? product,
+    bool showWishlistIcon = false,
   }) {
     return ProductCard(
       imageUrl: imageUrl,
@@ -273,6 +329,8 @@ class ProductCardFactory {
         fontSize: FontSize.s18,
         color: ColorManager.black,
       ),
+      product: product,
+      showWishlistIcon: showWishlistIcon,
     );
   }
 
@@ -284,6 +342,8 @@ class ProductCardFactory {
     required String originalPrice,
     required String discount,
     VoidCallback? onTap,
+    Product? product,
+    bool showWishlistIcon = false,
   }) {
     return ProductCard(
       imageUrl: imageUrl,
@@ -296,18 +356,21 @@ class ProductCardFactory {
       // No minHeight - content determines height
       imageHeight: 100,
       maxLines: 1, // Keep title short for flash sale
+      product: product,
+      showWishlistIcon: showWishlistIcon,
     );
   }
 
-  // Regular discount card with minHeight option
+  // Standard discount card
   static Widget discountCard({
     required String imageUrl,
     required String title,
     required String price,
     required String originalPrice,
     required String discount,
-    double? minHeight,
     VoidCallback? onTap,
+    Product? product,
+    bool showWishlistIcon = false,
   }) {
     return ProductCard(
       imageUrl: imageUrl,
@@ -316,9 +379,8 @@ class ProductCardFactory {
       originalPrice: originalPrice,
       discount: discount,
       onTap: onTap,
-      width: 140,
-      minHeight: minHeight, // Optional minHeight
-      imageHeight: 100,
+      product: product,
+      showWishlistIcon: showWishlistIcon,
     );
   }
 
@@ -341,6 +403,8 @@ class ProductCardFactory {
     int? maxLines,
     TextStyle? titleStyle,
     TextStyle? priceStyle,
+    Product? product,
+    bool showWishlistIcon = false,
   }) {
     return ProductCard(
       imageUrl: imageUrl,
@@ -360,6 +424,8 @@ class ProductCardFactory {
       maxLines: maxLines,
       titleStyle: titleStyle,
       priceStyle: priceStyle,
+      product: product,
+      showWishlistIcon: showWishlistIcon,
     );
   }
 }

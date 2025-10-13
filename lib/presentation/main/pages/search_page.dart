@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:eshop/presentation/resources/color_manager.dart';
 import 'package:eshop/presentation/resources/font_manager.dart';
 import 'package:eshop/presentation/resources/styles_manager.dart';
@@ -70,7 +71,7 @@ class _SearchPageState extends State<SearchPage> {
           color: ColorManager.black,
         ),
         decoration: InputDecoration(
-          hintText: 'Search products...',
+          hintText: 'search_products'.tr(),
           hintStyle: getRegularStyle(
             fontSize: FontSize.s16,
             color: ColorManager.textLightGrey,

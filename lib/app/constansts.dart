@@ -3,4 +3,5 @@ class Constants {
   static const String noInternetConnection = "No Internet Connection";
   static const String language = 'LANGUAGE';
   static const String token = 'TOKEN';
- }
+  static const String wishlist = 'WISHLIST';
+}

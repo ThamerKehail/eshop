@@ -1,4 +1,4 @@
-import 'package:eshop/data/mapper.dart/customer_mapper.dart';
+import 'package:eshop/data/mapper/customer_mapper.dart';
 import 'package:eshop/data/response/authentication_response.dart';
 import 'package:eshop/domain/models/authentication.dart';
 import 'package:eshop/domain/models/customer.dart';

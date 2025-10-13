@@ -1,4 +1,5 @@
 import 'package:bloc/bloc.dart';
+import 'package:eshop/app/app_prefs.dart';
 import 'package:eshop/data/requests/login_request.dart';
 import 'package:eshop/domain/models/authentication.dart';
 import 'package:eshop/domain/usecase/login_usecase.dart';
@@ -8,12 +9,13 @@ part 'login_state.dart';
 
 class LoginCubit extends Cubit<LoginState> {
   final LoginUseCase _loginUseCase;
+  final AppPrefs _appPrefs;
 
   String _email = '';
   String _password = '';
   bool _isPasswordVisible = false;
 
-  LoginCubit(this._loginUseCase) : super(LoginInitial());
+  LoginCubit(this._loginUseCase, this._appPrefs) : super(LoginInitial());
 
   // Getters
   String get email => _email;
@@ -92,7 +94,11 @@ class LoginCubit extends Cubit<LoginState> {
         (failure) {
           emit(LoginFailure(message: failure.message));
         },
-        (authentication) {
+        (authentication) async {
+          // Save login status and token to SharedPreferences
+          await _appPrefs.setUserLoggedIn();
+          await _appPrefs.setUserToken(authentication.token);
+
           emit(LoginSuccess(authentication: authentication));
         },
       );
@@ -114,5 +120,17 @@ class LoginCubit extends Cubit<LoginState> {
   // Reset to initial state
   void reset() {
     emit(LoginInitial());
+  }
+
+  // Logout method
+  Future<void> logout() async {
+    try {
+      await _appPrefs.setUserLoggedOut();
+      await _appPrefs.clear(); // This will clear all user data
+      emit(LoginInitial());
+    } catch (e) {
+      // Handle logout error if needed
+      emit(LoginFailure(message: 'Logout failed: ${e.toString()}'));
+    }
   }
 }
