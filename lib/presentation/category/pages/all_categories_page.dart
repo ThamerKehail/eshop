@@ -547,7 +547,9 @@ class _AllCategoriesPageState extends State<AllCategoriesPage> {
     // You can implement this based on your routing setup
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('${'navigating_to'.tr()} ${category.name} ${'products'.tr()}'),
+        content: Text(
+          '${'navigating_to'.tr()} ${category.name} ${'products'.tr()}',
+        ),
         backgroundColor: ColorManager.primary,
         duration: const Duration(seconds: 2),
       ),

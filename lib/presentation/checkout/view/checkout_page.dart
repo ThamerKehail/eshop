@@ -103,7 +103,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
 
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('${'error_placing_order'.tr()}: ${state.message}'),
+                content: Text(
+                  '${'error_placing_order'.tr()}: ${state.message}',
+                ),
                 backgroundColor: Colors.red,
               ),
             );
@@ -376,9 +378,17 @@ class _CheckoutPageState extends State<CheckoutPage> {
           ),
         ),
         const SizedBox(height: AppSize.s16),
-        _buildPaymentOption('credit_card', 'credit_card'.tr(), Icons.credit_card),
+        _buildPaymentOption(
+          'credit_card',
+          'credit_card'.tr(),
+          Icons.credit_card,
+        ),
         _buildPaymentOption('debit_card', 'debit_card'.tr(), Icons.payment),
-        _buildPaymentOption('paypal', 'paypal'.tr(), Icons.account_balance_wallet),
+        _buildPaymentOption(
+          'paypal',
+          'paypal'.tr(),
+          Icons.account_balance_wallet,
+        ),
         _buildPaymentOption(
           'cash_on_delivery',
           'cash_on_delivery'.tr(),
